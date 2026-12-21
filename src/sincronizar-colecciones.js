@@ -38,9 +38,10 @@ async function actualizar(coleccionId, fuenteId, cambios) {
   const add = (campo, lista, ids) => {
     for (let i = 0; i < ids.length; i += LOTE) pasos.push({ [campo]: { [lista]: ids.slice(i, i + LOTE).map((productId) => ({ productId })) } });
   };
+  // Removals first: Shopify rejects including a product that is still excluded, and the other way around
   add('inclusion', 'selectionsToRemove', cambios.incluirQuitar);
-  add('inclusion', 'selectionsToAdd', cambios.incluirAgregar);
   add('exclusion', 'selectionsToRemove', cambios.excluirQuitar);
+  add('inclusion', 'selectionsToAdd', cambios.incluirAgregar);
   add('exclusion', 'selectionsToAdd', cambios.excluirAgregar);
   for (const paso of pasos) {
     revisarErrores(
@@ -65,6 +66,33 @@ async function guardarRegistro(coleccionId, registro) {
   );
 }
 
+// What has to change in a collection. Pure, so it can be tested without Shopify
+function calcularCambios(actual, deseado) {
+  const previoEx = new Set(actual.previo.excluir);
+  const previoIn = new Set(actual.previo.incluir);
+  const excluirAgregar = [...deseado.excluir].filter((id) => !actual.excluidos.has(id));
+  const incluirAgregar = [...deseado.incluir].filter((id) => !actual.incluidos.has(id) && !deseado.excluir.has(id));
+  return {
+    excluirAgregar,
+    incluirAgregar,
+    // Undo only what the app itself excluded, plus any exclusion of a product the catalog now adds
+    excluirQuitar: [
+      ...new Set([
+        ...[...previoEx].filter((id) => !deseado.excluir.has(id) && actual.excluidos.has(id)),
+        ...incluirAgregar.filter((id) => actual.excluidos.has(id)),
+      ]),
+    ],
+    // What the app added and the catalog no longer has, plus anything included by hand in Shopify that
+    // the catalog now removes
+    incluirQuitar: [
+      ...new Set([
+        ...[...previoIn].filter((id) => !deseado.incluir.has(id) && actual.incluidos.has(id)),
+        ...excluirAgregar.filter((id) => actual.incluidos.has(id)),
+      ]),
+    ],
+  };
+}
+
 // catalogos: active catalogs built from a collection (from fuente-admin.leerCatalogos)
 async function sincronizarColecciones(catalogos) {
   // A collection used by several catalogs gets the union of their manual changes
@@ -81,29 +109,11 @@ async function sincronizarColecciones(catalogos) {
   for (const [coleccionId, deseado] of porColeccion) {
     const actual = await seleccionesDe(coleccionId);
     if (!actual || !actual.fuenteId) continue;
-    const previoEx = new Set(actual.previo.excluir);
-    const previoIn = new Set(actual.previo.incluir);
-    const excluirAgregar = [...deseado.excluir].filter((id) => !actual.excluidos.has(id));
-    const cambios = {
-      excluirAgregar,
-      // Only undo what the app itself excluded
-      excluirQuitar: [...previoEx].filter((id) => !deseado.excluir.has(id) && actual.excluidos.has(id)),
-      incluirAgregar: [...deseado.incluir].filter((id) => !actual.incluidos.has(id) && !deseado.excluir.has(id)),
-      // What the app added and the catalog no longer has, plus anything included by hand in Shopify that
-      // the catalog now removes (Shopify won't exclude a product that is manually included)
-      incluirQuitar: [
-        ...new Set([
-          ...[...previoIn].filter((id) => !deseado.incluir.has(id) && actual.incluidos.has(id)),
-          ...excluirAgregar.filter((id) => actual.incluidos.has(id)),
-        ]),
-      ],
-    };
-    // Inclusions first, so a product is no longer included by hand when it gets excluded
-    const ordenados = { incluirQuitar: cambios.incluirQuitar, incluirAgregar: cambios.incluirAgregar, excluirQuitar: cambios.excluirQuitar, excluirAgregar: cambios.excluirAgregar };
+    const cambios = calcularCambios(actual, deseado);
     const total = Object.values(cambios).reduce((n, l) => n + l.length, 0);
     if (total) {
       try {
-        await actualizar(coleccionId, actual.fuenteId, ordenados);
+        await actualizar(coleccionId, actual.fuenteId, cambios);
       } catch (e) {
         // One collection failing must not stop the others
         resumen.push({ coleccion: actual.titulo, error: e.message });
@@ -123,4 +133,4 @@ async function sincronizarColecciones(catalogos) {
   return resumen;
 }
 
-module.exports = { sincronizarColecciones };
+module.exports = { sincronizarColecciones, calcularCambios };
