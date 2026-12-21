@@ -19,6 +19,7 @@ const { instantanea, registrarCambios, limpiarHistorial } = require('./src/histo
 const { leerAjustesInventario, aplicarReglas } = require('./src/inventario');
 const { ordenarColecciones } = require('./src/orden-sin-foto');
 const { sincronizarColecciones } = require('./src/sincronizar-colecciones');
+const { mantenerExentos } = require('./src/exentos');
 const { gql } = require('./src/shopify');
 const TIENDA = require('./tienda.json');
 
@@ -63,6 +64,12 @@ const CALIDADES = [
     const publicados = await paso('publicar', publicarNuevos);
     revision.publicados = publicados || 0;
     if (publicados) console.log(`${publicados} productos nuevos publicados en la Tienda online`);
+    // IVA-exempt products: no +19% and no tax, before ordering by price and building catalogs
+    const exentos = await paso('exentos', mantenerExentos);
+    if (exentos) {
+      revision.exentos = exentos;
+      console.log(`Exentos de IVA: ${exentos.exentos} variantes; precio corregido en ${exentos.precios.length}, impuesto quitado en ${exentos.sinImpuesto.length}, ${exentos.retirados.length} vuelven a gravados`);
+    }
     // 3. Products without a photo go to the end of every collection
     if (ajInv) {
       const orden = await paso('orden', () => ordenarColecciones({ simular: !ajInv.ordenSinFoto, orden: ajInv.ordenColecciones }));
