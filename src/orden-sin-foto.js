@@ -7,7 +7,22 @@
 // again. Only the products whose place changed are moved.
 const { gql, revisarErrores, sleep } = require('./shopify');
 
-const OMITIR = new Set(['globofilter-best-selling-products-index']); // app index, not shown to customers
+const OMITIR = new Set([
+  'globofilter-best-selling-products-index', // app index, not shown to customers
+  // Kept in their own order (owner request 2026-12-29)
+  'escolar-medias-colegiales',
+  'escolar-lapices-y-lapiceros',
+  'escolar-colores-y-plumones',
+  'escolar-resaltadores-y-marcadores',
+  'escolar-borradores-y-correctores',
+  'escolar-tijeras-y-plastilina',
+  'escolar-utiles-y-papeleria',
+  'escolar-ropa-y-medias',
+  'lenceria-hogar-destacada',
+  'cacharro-destacado',
+  'jugueteria-destacada',
+  'cocina-destacada',
+]);
 const LOTE = 250; // moves per reorder call (Shopify's limit)
 const MAX_MOVIMIENTOS = 15000; // per run; the rest waits for the next hour
 
@@ -93,7 +108,7 @@ async function ordenarColecciones({ simular, orden }) {
       }
       revisarErrores(
         (
-          await gql(`mutation($c: CollectionInput!) { collectionUpdate(input: $c) { userErrors { field message } } }`, {
+          await gql(`mutation($c: CollectionUpdateInput!) { collectionUpdate(collection: $c) { userErrors { field message } } }`, {
             c: { id: c.id, sortOrder: 'MANUAL', metafields: [{ namespace: 'gestion', key: 'orden_original', type: 'single_line_text_field', value: (c.metafield && c.metafield.value) || c.sortOrder }] },
           })
         ).collectionUpdate,
