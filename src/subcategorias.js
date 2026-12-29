@@ -147,6 +147,10 @@ function clasificar({ title, productType, colecciones = [] }) {
     if (r(/guante (de )?moto|senderismo/)) return valor('Regalos y variedades', 'Deporte, guantes y camping');
     if (r(/vasenilla|panalera|^cepillo.*bebe/)) return valor('Bebé', 'Cuidado y accesorios');
     if (r(/portaleche/)) return valor('Bebé', 'Teteros, vasos y chupos');
+    if (r(/^pantaloncillo/) && !infantil) return valor('Ropa interior', 'Bóxer hombre');
+    if (r(/^cartuchera/)) return valor('Escolar', 'Útiles y papelería');
+    if (r(/^mangas? (de |para )?moto/)) return valor('Regalos y variedades', 'Deporte, guantes y camping');
+    if (r(/^almohada/) && !r(/bebe|mascota/)) return valor('Lencería hogar', 'Almohadas y cojines');
   }
 
   if (en('mascotas') || c.has('mascotas')) {
