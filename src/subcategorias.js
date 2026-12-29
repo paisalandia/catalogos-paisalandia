@@ -138,6 +138,17 @@ function clasificar({ title, productType, colecciones = [] }) {
   if (en('navidad')) return valor('Navidad', 'Navidad');
   if (r(/^linterna/)) return valor('Tecnología y ferretería', 'Linternas');
 
+  // Names that would fall in the wrong family by one of their words
+  if (!en('mascotas', 'escolar') && !c.has('mascotas')) {
+    if (r(/^cepillo (de |para )?lavar|esquinero ducha|^jabonera|^silla infantil|guantes? de caucho para limpieza/)) return valor('Lencería hogar', 'Aseo, baño y organización');
+    if (r(/^porta ?cepillos?/)) return valor('Belleza', 'Baño y aseo personal');
+    if (r(/depilador/)) return valor('Belleza', 'Accesorios de belleza');
+    if (r(/guante.*(cocina|agarradera)/)) return valor('Cocina', 'Utensilios y cuchillos');
+    if (r(/guante (de )?moto|senderismo/)) return valor('Regalos y variedades', 'Deporte, guantes y camping');
+    if (r(/vasenilla|panalera|^cepillo.*bebe/)) return valor('Bebé', 'Cuidado y accesorios');
+    if (r(/portaleche/)) return valor('Bebé', 'Teteros, vasos y chupos');
+  }
+
   if (en('mascotas') || c.has('mascotas')) {
     if (r(/arnes|collar|pechera|bozal|lazo|correa/)) return valor('Mascotas', 'Collares y arneses');
     if (r(/juguete|varita|pelota|hueso|balon/)) return valor('Mascotas', 'Juguetes');
@@ -169,7 +180,7 @@ function clasificar({ title, productType, colecciones = [] }) {
   // Home textiles are recognised by name before clothing: some are typed as "Ropa"
   if (ropa || en('', 'lenceria hogar', 'cacharro', 'bolsos', 'hogar y decoracion', 'medias')) {
     const h = (s) => valor('Lencería hogar', s);
-    if (r(/^short|salida de bano/)) return valor('Ropa dama', r(/^short/) ? 'Leggins, shorts y pantalones' : 'Pijamas y batas');
+    if (en('lenceria hogar') && r(/^short|salida de bano/)) return valor('Ropa dama', r(/^short/) ? 'Leggins, shorts y pantalones' : 'Pijamas y batas');
     if (r(/^(juego |semijuego )?(de )?sabanas?|^semijuego|^fundas? (de |para )?almohada/)) return h('Sábanas');
     if (r(/^tendido|^edredon|^colcha\b|^acolchado|^cubrelecho|^pie de cama|^pie cama/)) return h('Tendidos y edredones');
     if (r(/^cobija|^sleeping/)) return h('Cobijas');
@@ -239,7 +250,7 @@ function clasificar({ title, productType, colecciones = [] }) {
 
   if (r(/\bpeluche/) && !r(/tapete/)) return j('Peluches');
   if (r(/carta royal|crta royal/)) return j('Didácticos y otros');
-  if (r(/camping|carpa/)) return g('Deporte, guantes y camping');
+  if (r(/camping|carpa/) && !r(/^morral/)) return g('Deporte, guantes y camping');
   if (r(/piscina|flotador|snorkel|inflador|inflable|dona neon/)) return j('Piscinas e inflables');
   if (r(/^flor|^girasol|^rosas? |incienso|portaretrat|^vela |llavero|^adorno|ramo de|bolsa.*regalo|^figura|^bombonera|flamenco|^muneco|^oso |animales (pq|surtidos)|porcelana|bandera|vuvuzela|recordatorio/)) return g('Flores, velas y decoración');
   if (c.has('sentimientos') && !en('jugueteria', 'cocina') && r(/\boso\b|flor|rosa\b|ramo|figura|vela\b/)) return g('Flores, velas y decoración');
