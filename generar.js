@@ -21,6 +21,7 @@ const { ordenarColecciones } = require('./src/orden-sin-foto');
 const { sincronizarColecciones } = require('./src/sincronizar-colecciones');
 const { mantenerExentos } = require('./src/exentos');
 const { ocultarSinFotoDelBuscador } = require('./src/buscador-sin-foto');
+const { mantenerSubcategorias } = require('./src/subcategorias');
 const { gql } = require('./src/shopify');
 const TIENDA = require('./tienda.json');
 
@@ -70,6 +71,12 @@ const CALIDADES = [
     if (buscador) {
       revision.buscador = buscador;
       console.log(`Buscador: ${buscador.ocultados} productos sin foto ocultados, ${buscador.mostrados} con foto nueva vuelven a salir`);
+    }
+    // Subcategories: new products get theirs from the name, before the collections are ordered
+    const sub = await paso('subcategorias', mantenerSubcategorias);
+    if (sub) {
+      revision.subcategorias = sub;
+      console.log(`Subcategorías: ${sub.clasificados} productos clasificados, ${sub.sinUbicar} sin ubicar, ${sub.creadas.length} colecciones creadas`);
     }
     // IVA-exempt products: no +19% and no tax, before ordering by price and building catalogs
     const exentos = await paso('exentos', mantenerExentos);
